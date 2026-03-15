@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureAuth — MFA Verification</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #050508;
+            --surface: #0d0d14;
+            --border: #1e1e2e;
+            --accent: #38bdf8;
+            --accent-dim: rgba(56,189,248,0.1);
+            --accent-glow: rgba(56,189,248,0.35);
+            --text: #e2e2f0;
+            --muted: #6b6b8a;
+            --error: #ff4d6d;
+            --success: #00ff9d;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: radial-gradient(ellipse at 50% 0%, rgba(56,189,248,0.06) 0%, transparent 60%);
+            pointer-events: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        @keyframes successPop {
+            0% { transform: scale(0.8); opacity: 0; }
+            70% { transform: scale(1.05); }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            width: 420px;
+            padding: 52px 48px;
+            position: relative;
+            z-index: 10;
+            animation: fadeIn 0.5s ease forwards;
+            box-shadow: 0 0 120px rgba(56,189,248,0.06), 0 40px 80px rgba(0,0,0,0.7);
+            text-align: center;
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        }
+
+        .shield-icon {
+            width: 72px;
+            height: 72px;
+            margin: 0 auto 24px;
+            background: var(--accent-dim);
+            border: 1px solid rgba(56,189,248,0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 32px;
+            position: relative;
+        }
+
+        .shield-icon::after {
+            content: '';
+            position: absolute;
+            inset: -4px;
+            border: 1px solid rgba(56,189,248,0.15);
+        }
+
+        .logo-mini {
+            position: absolute;
+            top: 20px; left: 24px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 800;
+        }
+        .logo-mini span { color: var(--accent); }
+
+        h1 {
+            font-size: 26px;
+            font-weight: 800;
+            margin-bottom: 6px;
+            letter-spacing: -0.02em;
+        }
+
+        .subtitle {
+            color: var(--muted);
+            font-size: 12px;
+            font-family: 'Space Mono', monospace;
+            margin-bottom: 8px;
+        }
+
+        .user-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 14px;
+            background: rgba(56,189,248,0.06);
+            border: 1px solid rgba(56,189,248,0.2);
+            font-size: 12px;
+            font-family: 'Space Mono', monospace;
+            color: var(--accent);
+            margin-bottom: 28px;
+        }
+
+        .user-badge::before { content: '◉'; }
+
+        .alert {
+            padding: 12px 16px;
+            border-left: 3px solid;
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-family: 'Space Mono', monospace;
+            text-align: left;
+        }
+        .alert-error { border-color: var(--error); background: rgba(255,77,109,0.08); color: var(--error); animation: shake 0.4s ease; }
+
+        .otp-inputs {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-bottom: 8px;
+        }
+
+        .otp-digit {
+            width: 54px;
+            height: 64px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            font-size: 26px;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+            transition: all 0.15s;
+            -moz-appearance: textfield;
+            border-radius: 1px;
+        }
+        .otp-digit::-webkit-outer-spin-button,
+        .otp-digit::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .otp-digit:focus {
+            border-color: var(--accent);
+            background: var(--accent-dim);
+            box-shadow: 0 0 0 1px var(--accent), 0 0 20px rgba(56,189,248,0.2);
+        }
+        .otp-digit.filled {
+            border-color: rgba(56,189,248,0.5);
+            color: var(--accent);
+        }
+
+        .cursor {
+            animation: blink 1s ease-in-out infinite;
+        }
+
+        /* Timer ring */
+        .timer-wrapper {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin: 14px 0 24px;
+        }
+
+        .timer-svg {
+            width: 36px; height: 36px;
+            transform: rotate(-90deg);
+        }
+
+        .timer-bg { fill: none; stroke: var(--border); stroke-width: 3; }
+        .timer-progress {
+            fill: none;
+            stroke: var(--accent);
+            stroke-width: 3;
+            stroke-linecap: round;
+            stroke-dasharray: 88;
+            stroke-dashoffset: 0;
+            transition: stroke-dashoffset 1s linear, stroke 0.3s;
+        }
+
+        .timer-center {
+            position: absolute;
+            font-size: 10px;
+            font-family: 'Space Mono', monospace;
+            font-weight: 700;
+            color: var(--accent);
+        }
+
+        .timer-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 36px;
+        }
+
+        .timer-text {
+            font-size: 11px;
+            color: var(--muted);
+            font-family: 'Space Mono', monospace;
+        }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 15px;
+            background: var(--accent);
+            color: #000;
+            border: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button[type="submit"]:hover {
+            background: #7dd3fc;
+            box-shadow: 0 0 30px var(--accent-glow);
+            transform: translateY(-1px);
+        }
+
+        button[type="submit"]:disabled {
+            background: var(--border);
+            color: var(--muted);
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+
+        .actions {
+            margin-top: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            font-size: 11px;
+            font-family: 'Space Mono', monospace;
+            color: var(--muted);
+        }
+
+        .actions a {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .actions a:hover { text-decoration: underline; }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="logo-mini">Secure<span>Auth</span></div>
+
+    <div class="shield-icon">🔐</div>
+
+    <h1>Verify Identity</h1>
+    <p class="subtitle">// two-factor authentication</p>
+
+    <div class="user-badge" th:text="${username}">username</div>
+
+    <div th:if="${error}" class="alert alert-error" th:text="${error}"></div>
+
+    <form th:action="@{/mfa/validate}" method="post" id="mfaForm">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <input type="hidden" name="otpCode" id="otpCodeInput"/>
+
+        <div class="otp-inputs" id="otpInputs">
+            <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d0" autocomplete="off"/>
+            <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d1" autocomplete="off"/>
+            <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d2" autocomplete="off"/>
+            <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d3" autocomplete="off"/>
+            <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d4" autocomplete="off"/>
+            <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d5" autocomplete="off"/>
+        </div>
+
+        <div class="timer-wrapper">
+            <div class="timer-container">
+                <svg class="timer-svg" viewBox="0 0 36 36">
+                    <circle class="timer-bg" cx="18" cy="18" r="14"/>
+                    <circle class="timer-progress" id="timerCircle" cx="18" cy="18" r="14"/>
+                </svg>
+                <span class="timer-center" id="timerNum">30</span>
+            </div>
+            <span class="timer-text">seconds until code refreshes</span>
+        </div>
+
+        <button type="submit" id="submitBtn" disabled>→ Verify Code</button>
+    </form>
+
+    <div class="actions">
+        <span>Wrong account?</span>
+        <a href="/logout">Sign out</a>
+    </div>
+</div>
+
+<script>
+const digits = Array.from({length: 6}, (_, i) => document.getElementById('d' + i));
+const submitBtn = document.getElementById('submitBtn');
+
+digits.forEach((input, idx) => {
+    input.addEventListener('input', (e) => {
+        let val = e.target.value.toString();
+        if (val.length > 1) val = val.slice(-1);
+        e.target.value = val;
+        if (val) {
+            e.target.classList.add('filled');
+            if (idx < 5) digits[idx + 1].focus();
+        } else {
+            e.target.classList.remove('filled');
+        }
+        checkComplete();
+    });
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+            digits[idx - 1].value = '';
+            digits[idx - 1].classList.remove('filled');
+            digits[idx - 1].focus();
+            checkComplete();
+        }
+    });
+
+    input.addEventListener('paste', (e) => {
+        const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+        if (paste.length === 6) {
+            paste.split('').forEach((ch, i) => {
+                digits[i].value = ch;
+                digits[i].classList.add('filled');
+            });
+            digits[5].focus();
+            checkComplete();
+            e.preventDefault();
+        }
+    });
+});
+
+function checkComplete() {
+    const code = digits.map(d => d.value).join('');
+    document.getElementById('otpCodeInput').value = code;
+    submitBtn.disabled = code.length !== 6;
+    if (code.length === 6) {
+        submitBtn.style.animation = 'none';
+    }
+}
+
+// Auto-submit when all 6 entered
+function tryAutoSubmit() {
+    const code = digits.map(d => d.value).join('');
+    if (code.length === 6) {
+        setTimeout(() => document.getElementById('mfaForm').submit(), 300);
+    }
+}
+
+digits[5].addEventListener('input', tryAutoSubmit);
+
+// TOTP timer with SVG progress
+const circle = document.getElementById('timerCircle');
+const circumference = 88;
+
+function updateTimer() {
+    const now = Math.floor(Date.now() / 1000);
+    const remaining = 30 - (now % 30);
+    document.getElementById('timerNum').textContent = remaining;
+
+    const progress = remaining / 30;
+    circle.style.strokeDashoffset = circumference * (1 - progress);
+
+    if (remaining <= 5) {
+        circle.style.stroke = '#ff4d6d';
+        document.getElementById('timerNum').style.color = '#ff4d6d';
+    } else if (remaining <= 10) {
+        circle.style.stroke = '#ffd60a';
+        document.getElementById('timerNum').style.color = '#ffd60a';
+    } else {
+        circle.style.stroke = 'var(--accent)';
+        document.getElementById('timerNum').style.color = 'var(--accent)';
+    }
+}
+setInterval(updateTimer, 1000);
+updateTimer();
+
+digits[0].focus();
+</script>
+</body>
+</html>

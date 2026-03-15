@@ -1,0 +1,16 @@
+com\secureauth\dto\AuthDTOs$MfaSetupResponse.class
+com\secureauth\dto\AuthDTOs$RegisterRequest.class
+com\secureauth\SecureAuthApplication.class
+com\secureauth\model\User$Builder.class
+com\secureauth\controller\AuthController.class
+com\secureauth\dto\AuthDTOs.class
+com\secureauth\dto\AuthDTOs$LoginRequest.class
+com\secureauth\model\User$Role.class
+com\secureauth\config\SecurityConfig.class
+com\secureauth\model\User.class
+com\secureauth\service\UserService.class
+com\secureauth\controller\GlobalErrorController.class
+com\secureauth\dto\AuthDTOs$MfaVerifyRequest.class
+com\secureauth\repository\UserRepository.class
+com\secureauth\security\CustomUserDetailsService.class
+com\secureauth\service\TotpService.class

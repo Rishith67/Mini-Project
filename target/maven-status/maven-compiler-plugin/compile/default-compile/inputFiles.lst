@@ -1,0 +1,10 @@
+C:\Users\swigg\Desktop\coding\trainning\mfa-auth\src\main\java\com\secureauth\model\User.java
+C:\Users\swigg\Desktop\coding\trainning\mfa-auth\src\main\java\com\secureauth\dto\AuthDTOs.java
+C:\Users\swigg\Desktop\coding\trainning\mfa-auth\src\main\java\com\secureauth\service\TotpService.java
+C:\Users\swigg\Desktop\coding\trainning\mfa-auth\src\main\java\com\secureauth\service\UserService.java
+C:\Users\swigg\Desktop\coding\trainning\mfa-auth\src\main\java\com\secureauth\config\SecurityConfig.java
+C:\Users\swigg\Desktop\coding\trainning\mfa-auth\src\main\java\com\secureauth\controller\AuthController.java
+C:\Users\swigg\Desktop\coding\trainning\mfa-auth\src\main\java\com\secureauth\controller\GlobalErrorController.java
+C:\Users\swigg\Desktop\coding\trainning\mfa-auth\src\main\java\com\secureauth\security\CustomUserDetailsService.java
+C:\Users\swigg\Desktop\coding\trainning\mfa-auth\src\main\java\com\secureauth\SecureAuthApplication.java
+C:\Users\swigg\Desktop\coding\trainning\mfa-auth\src\main\java\com\secureauth\repository\UserRepository.java

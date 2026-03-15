@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureAuth — Setup Authenticator</title>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+    <style>
+        *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+        :root {
+            --bg: #050508;
+            --surface: #0d0d14;
+            --surface2: #111120;
+            --border: #1e1e2e;
+            --accent: #a78bfa;
+            --accent-dim: rgba(167,139,250,0.1);
+            --accent-glow: rgba(167,139,250,0.4);
+            --text: #e2e2f0;
+            --muted: #6b6b8a;
+            --error: #ff4d6d;
+            --success: #00ff9d;
+        }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Syne', sans-serif;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 40px 20px;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background-image:
+                linear-gradient(rgba(167,139,250,0.025) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(167,139,250,0.025) 1px, transparent 1px);
+            background-size: 40px 40px;
+            pointer-events: none;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(167,139,250,0.3); }
+            50% { box-shadow: 0 0 0 12px rgba(167,139,250,0); }
+        }
+
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            width: 520px;
+            padding: 48px;
+            position: relative;
+            z-index: 10;
+            animation: fadeIn 0.5s ease forwards;
+            box-shadow: 0 0 80px rgba(167,139,250,0.05), 0 40px 80px rgba(0,0,0,0.6);
+        }
+
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0;
+            height: 2px;
+            background: linear-gradient(90deg, transparent, var(--accent), transparent);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+        .logo-icon {
+            width: 36px; height: 36px;
+            border: 1.5px solid var(--accent);
+            display: flex; align-items: center; justify-content: center;
+        }
+        .logo-icon::before { content: '⬡'; color: var(--accent); font-size: 20px; }
+        .logo-text { font-size: 18px; font-weight: 800; }
+        .logo-text span { color: var(--accent); }
+
+        h1 { font-size: 24px; font-weight: 800; margin-bottom: 4px; }
+        .subtitle { color: var(--muted); font-size: 12px; font-family: 'Space Mono', monospace; margin-bottom: 28px; }
+
+        .alert {
+            padding: 12px 16px;
+            border-left: 3px solid;
+            margin-bottom: 20px;
+            font-size: 13px;
+            font-family: 'Space Mono', monospace;
+        }
+        .alert-error { border-color: var(--error); background: rgba(255,77,109,0.08); color: var(--error); }
+        .alert-success { border-color: var(--success); background: rgba(0,255,157,0.08); color: var(--success); }
+
+        /* Steps */
+        .steps {
+            display: flex;
+            gap: 0;
+            margin-bottom: 28px;
+            position: relative;
+        }
+
+        .steps::before {
+            content: '';
+            position: absolute;
+            top: 16px; left: 16px; right: 16px;
+            height: 1px;
+            background: var(--border);
+        }
+
+        .step {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 8px;
+            position: relative;
+        }
+
+        .step-num {
+            width: 32px; height: 32px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 12px;
+            font-family: 'Space Mono', monospace;
+            color: var(--muted);
+            z-index: 1;
+        }
+
+        .step.active .step-num {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #000;
+            font-weight: 700;
+            animation: pulse 2s infinite;
+        }
+
+        .step.done .step-num {
+            background: var(--surface);
+            border-color: var(--success);
+            color: var(--success);
+        }
+
+        .step-label {
+            font-size: 10px;
+            color: var(--muted);
+            font-family: 'Space Mono', monospace;
+            text-align: center;
+        }
+        .step.active .step-label { color: var(--accent); }
+
+        /* QR Section */
+        .qr-wrapper {
+            display: flex;
+            gap: 24px;
+            margin-bottom: 24px;
+            align-items: flex-start;
+        }
+
+        .qr-container {
+            padding: 12px;
+            background: white;
+            border: 3px solid var(--border);
+            flex-shrink: 0;
+            position: relative;
+        }
+
+        .qr-container img {
+            width: 180px;
+            height: 180px;
+            display: block;
+        }
+
+        .qr-overlay {
+            position: absolute;
+            inset: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: rgba(0,0,0,0.8);
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .qr-container:hover .qr-overlay { opacity: 1; }
+        .qr-overlay-text { color: white; font-size: 11px; font-family: 'Space Mono', monospace; text-align: center; }
+
+        .qr-info { flex: 1; }
+
+        .app-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .app-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 14px;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            font-size: 13px;
+        }
+
+        .app-icon { font-size: 20px; }
+        .app-name { font-weight: 700; font-size: 13px; }
+        .app-store { font-size: 10px; color: var(--muted); font-family: 'Space Mono', monospace; }
+
+        /* Manual entry */
+        .manual-section {
+            margin-bottom: 24px;
+        }
+
+        .section-label {
+            font-size: 10px;
+            font-family: 'Space Mono', monospace;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .section-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        .secret-key {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .secret-display {
+            flex: 1;
+            padding: 11px 14px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            font-family: 'Space Mono', monospace;
+            font-size: 13px;
+            color: var(--accent);
+            letter-spacing: 0.1em;
+        }
+
+        .copy-btn {
+            padding: 11px 16px;
+            background: transparent;
+            border: 1px solid var(--border);
+            color: var(--muted);
+            font-family: 'Space Mono', monospace;
+            font-size: 11px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .copy-btn:hover { border-color: var(--accent); color: var(--accent); }
+        .copy-btn.copied { border-color: var(--success); color: var(--success); }
+
+        /* OTP Input */
+        .otp-section { margin-top: 4px; }
+
+        .otp-label {
+            font-size: 10px;
+            font-family: 'Space Mono', monospace;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            color: var(--muted);
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .otp-label::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+        .otp-inputs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+
+        .otp-digit {
+            width: 52px;
+            height: 58px;
+            background: rgba(255,255,255,0.03);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: 'Space Mono', monospace;
+            font-size: 24px;
+            font-weight: 700;
+            text-align: center;
+            outline: none;
+            transition: all 0.2s;
+            -moz-appearance: textfield;
+        }
+        .otp-digit::-webkit-outer-spin-button,
+        .otp-digit::-webkit-inner-spin-button { -webkit-appearance: none; }
+        .otp-digit:focus { border-color: var(--accent); background: var(--accent-dim); box-shadow: 0 0 0 1px var(--accent); }
+
+        .hidden-input { position: absolute; opacity: 0; pointer-events: none; }
+
+        button[type="submit"] {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent);
+            color: #000;
+            border: none;
+            font-family: 'Space Mono', monospace;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        button[type="submit"]:hover {
+            background: #c4b5fd;
+            box-shadow: 0 0 30px var(--accent-glow);
+            transform: translateY(-1px);
+        }
+
+        .timer-info {
+            margin-top: 12px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: var(--muted);
+            font-family: 'Space Mono', monospace;
+        }
+
+        .timer-circle {
+            width: 24px; height: 24px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 9px;
+            font-weight: 700;
+            position: relative;
+            color: var(--accent);
+        }
+
+        #timerNum { font-size: 9px; color: var(--accent); }
+    </style>
+</head>
+<body>
+
+<div class="card">
+    <div class="logo">
+        <div class="logo-icon"></div>
+        <div class="logo-text">Secure<span>Auth</span></div>
+    </div>
+
+    <h1>Setup Authenticator</h1>
+    <p class="subtitle">// configure 2-factor authentication</p>
+
+    <div th:if="${error != null}" class="alert alert-error" th:text="${error}"></div>
+    <div th:if="${success != null}" class="alert alert-success" th:text="${success}"></div>
+
+    <!-- Steps -->
+    <div class="steps">
+        <div class="step done">
+            <div class="step-num">✓</div>
+            <div class="step-label">Register</div>
+        </div>
+        <div class="step active">
+            <div class="step-num">2</div>
+            <div class="step-label">Scan QR</div>
+        </div>
+        <div class="step">
+            <div class="step-num">3</div>
+            <div class="step-label">Verify</div>
+        </div>
+        <div class="step">
+            <div class="step-num">4</div>
+            <div class="step-label">Access</div>
+        </div>
+    </div>
+
+    <!-- QR Code + App instructions -->
+    <div class="qr-wrapper">
+        <div class="qr-container">
+            <img th:src="${qrCode}" alt="QR Code for Authenticator App"/>
+            <div class="qr-overlay">
+                <div class="qr-overlay-text">Scan with<br/>Authenticator App</div>
+            </div>
+        </div>
+
+        <div class="qr-info">
+            <div class="section-label">Step 1 — Install App</div>
+            <div class="app-list">
+                <div class="app-item">
+                    <span class="app-icon">🔐</span>
+                    <div>
+                        <div class="app-name">Google Authenticator</div>
+                        <div class="app-store">iOS &amp; Android</div>
+                    </div>
+                </div>
+                <div class="app-item">
+                    <span class="app-icon">🛡️</span>
+                    <div>
+                        <div class="app-name">Authy</div>
+                        <div class="app-store">iOS, Android &amp; Desktop</div>
+                    </div>
+                </div>
+            </div>
+            <div class="section-label">Step 2 — Scan QR</div>
+            <p style="font-size:12px; color: var(--muted); font-family: 'Space Mono', monospace; line-height:1.6;">
+                Open your app → tap <strong style="color:var(--text)">+</strong> → scan the QR code on the left
+            </p>
+        </div>
+    </div>
+
+    <!-- Manual Entry -->
+    <div class="manual-section">
+        <div class="section-label">Can't scan? Enter manually</div>
+        <div class="secret-key">
+            <div class="secret-display" th:text="${secretKey}">XXXX XXXX XXXX XXXX</div>
+            <button class="copy-btn" onclick="copySecret()" id="copyBtn">COPY</button>
+        </div>
+    </div>
+
+    <!-- OTP Verification -->
+    <form th:action="@{/mfa/setup/verify}" method="post" id="setupForm">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+        <input type="hidden" name="otpCode" id="otpCodeInput"/>
+
+        <div class="otp-section">
+            <div class="otp-label">Step 3 — Enter the 6-digit code</div>
+
+            <div class="otp-inputs" id="otpInputs">
+                <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d0"/>
+                <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d1"/>
+                <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d2"/>
+                <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d3"/>
+                <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d4"/>
+                <input type="number" class="otp-digit" maxlength="1" max="9" min="0" id="d5"/>
+            </div>
+
+            <div class="timer-info">
+                <div class="timer-circle">
+                    <span id="timerNum">30</span>
+                </div>
+                Code refreshes every 30 seconds — enter the current code shown in your app
+            </div>
+        </div>
+
+        <button type="submit">→ Verify &amp; Activate MFA</button>
+    </form>
+</div>
+
+<script>
+// OTP digit inputs
+const digits = Array.from({length: 6}, (_, i) => document.getElementById('d' + i));
+
+digits.forEach((input, idx) => {
+    input.addEventListener('input', (e) => {
+        const val = e.target.value;
+        if (val.length > 1) e.target.value = val.slice(-1);
+        if (val && idx < 5) digits[idx + 1].focus();
+        updateHidden();
+    });
+
+    input.addEventListener('keydown', (e) => {
+        if (e.key === 'Backspace' && !e.target.value && idx > 0) {
+            digits[idx - 1].focus();
+            digits[idx - 1].value = '';
+        }
+    });
+
+    input.addEventListener('paste', (e) => {
+        const paste = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+        if (paste.length === 6) {
+            paste.split('').forEach((ch, i) => digits[i].value = ch);
+            digits[5].focus();
+            updateHidden();
+            e.preventDefault();
+        }
+    });
+});
+
+function updateHidden() {
+    document.getElementById('otpCodeInput').value = digits.map(d => d.value).join('');
+}
+
+// TOTP timer
+function updateTimer() {
+    const now = Math.floor(Date.now() / 1000);
+    const remaining = 30 - (now % 30);
+    document.getElementById('timerNum').textContent = remaining;
+    if (remaining <= 5) document.getElementById('timerNum').style.color = '#ff4d6d';
+    else document.getElementById('timerNum').style.color = 'var(--accent)';
+}
+setInterval(updateTimer, 1000);
+updateTimer();
+
+// Copy secret
+function copySecret() {
+    const secret = document.querySelector('.secret-display').textContent.replace(/\s/g, '');
+    navigator.clipboard.writeText(secret).then(() => {
+        const btn = document.getElementById('copyBtn');
+        btn.textContent = 'COPIED!';
+        btn.classList.add('copied');
+        setTimeout(() => { btn.textContent = 'COPY'; btn.classList.remove('copied'); }, 2000);
+    });
+}
+
+// Auto-submit when 6 digits entered
+document.getElementById('setupForm').addEventListener('submit', (e) => {
+    const code = digits.map(d => d.value).join('');
+    if (code.length !== 6) {
+        e.preventDefault();
+        digits[0].focus();
+    }
+});
+
+digits[0].focus();
+</script>
+</body>
+</html>
